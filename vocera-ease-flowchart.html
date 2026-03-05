@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocera Ease — Patient Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #070d1a;
+  --bg2: #0c1526;
+  --bg3: #111e35;
+  --teal: #00d4b8;
+  --teal2: #00a896;
+  --blue: #3b82f6;
+  --amber: #f59e0b;
+  --rose: #f43f5e;
+  --green: #22c55e;
+  --purple: #8b5cf6;
+  --text: #dbeafe;
+  --muted: #64748b;
+  --border: rgba(255,255,255,0.07);
+}
+
+body {
+  background: var(--bg);
+  font-family: 'IBM Plex Sans', sans-serif;
+  color: var(--text);
+  padding: 48px 24px 64px;
+  min-height: 100vh;
+}
+
+/* Animated grid bg */
+body::before {
+  content:'';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,184,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,184,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
+
+/* Header */
+.hdr {
+  text-align: center;
+  margin-bottom: 56px;
+  animation: riseIn 0.5s ease both;
+}
+.hdr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0,212,184,0.1);
+  border: 1px solid rgba(0,212,184,0.25);
+  color: var(--teal);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+}
+.hdr-badge::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--teal); animation: blink 1.4s ease infinite; }
+.hdr h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(24px,4vw,38px);
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.hdr h1 em { font-style:normal; color: var(--teal); }
+.hdr p { font-size: 13px; color: var(--muted); font-weight: 300; }
+
+/* Flow container */
+.flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+/* Each step block */
+.step {
+  width: 100%;
+  max-width: 700px;
+  position: relative;
+  animation: riseIn 0.5s ease both;
+}
+
+.step-inner {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 14px;
+  align-items: flex-start;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s, transform 0.25s;
+  cursor: default;
+}
+
+.step-inner:hover {
+  transform: translateX(4px);
+  border-color: rgba(255,255,255,0.14);
+}
+
+.step-inner::before {
+  content:'';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 16px 0 0 16px;
+}
+
+/* Color variants */
+.step.c-teal .step-inner::before { background: var(--teal); }
+.step.c-blue .step-inner::before { background: var(--blue); }
+.step.c-amber .step-inner::before { background: var(--amber); }
+.step.c-rose .step-inner::before { background: var(--rose); }
+.step.c-green .step-inner::before { background: var(--green); }
+.step.c-purple .step-inner::before { background: var(--purple); }
+
+.step.c-teal .step-inner { border-color: rgba(0,212,184,0.18); }
+.step.c-blue .step-inner { border-color: rgba(59,130,246,0.18); }
+.step.c-amber .step-inner { border-color: rgba(245,158,11,0.18); }
+.step.c-rose .step-inner { border-color: rgba(244,63,94,0.18); }
+.step.c-green .step-inner { border-color: rgba(34,197,94,0.18); }
+.step.c-purple .step-inner { border-color: rgba(139,92,246,0.18); }
+
+/* Icon cell */
+.step-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.step.c-teal .step-icon { background: rgba(0,212,184,0.12); }
+.step.c-blue .step-icon { background: rgba(59,130,246,0.12); }
+.step.c-amber .step-icon { background: rgba(245,158,11,0.12); }
+.step.c-rose .step-icon { background: rgba(244,63,94,0.12); }
+.step.c-green .step-icon { background: rgba(34,197,94,0.12); }
+.step.c-purple .step-icon { background: rgba(139,92,246,0.12); }
+
+/* Content */
+.step-body {}
+.step-seq {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.step.c-teal .step-seq { color: var(--teal); }
+.step.c-blue .step-seq { color: var(--blue); }
+.step.c-amber .step-seq { color: var(--amber); }
+.step.c-rose .step-seq { color: var(--rose); }
+.step.c-green .step-seq { color: var(--green); }
+.step.c-purple .step-seq { color: var(--purple); }
+
+.step-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 5px;
+  letter-spacing: -0.2px;
+}
+
+.step-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  font-weight: 300;
+}
+
+/* Tags */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-weight: 500;
+}
+
+.tag-teal { background: rgba(0,212,184,0.1); color: var(--teal); border: 1px solid rgba(0,212,184,0.2); }
+.tag-blue { background: rgba(59,130,246,0.1); color: var(--blue); border: 1px solid rgba(59,130,246,0.2); }
+.tag-amber { background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+.tag-rose { background: rgba(244,63,94,0.1); color: var(--rose); border: 1px solid rgba(244,63,94,0.2); }
+.tag-green { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+.tag-purple { background: rgba(139,92,246,0.1); color: var(--purple); border: 1px solid rgba(139,92,246,0.2); }
+
+/* Connectors between steps */
+.connector {
+  width: 2px;
+  height: 36px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.connector .line {
+  width: 2px;
+  flex: 1;
+  background: linear-gradient(to bottom, rgba(0,212,184,0.4), rgba(59,130,246,0.4));
+}
+
+.connector .arrow {
+  color: var(--teal);
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Branch connector - for parallel flows */
+.branch-container {
+  width: 100%;
+  max-width: 700px;
+  animation: riseIn 0.5s ease both;
+}
+
+.branch-header {
+  text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--rose);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.branch-header::before, .branch-header::after {
+  content:'';
+  flex:1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(244,63,94,0.3), transparent);
+}
+
+.branch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  position: relative;
+}
+
+.branch-grid::before {
+  content:'';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 1px;
+  height: 10px;
+  background: rgba(244,63,94,0.4);
+}
+
+.branch-item {
+  background: var(--bg2);
+  border: 1px solid rgba(244,63,94,0.18);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.2s;
+}
+
+.branch-item:hover { transform: translateY(-2px); }
+
+.branch-item .bi-icon { font-size: 20px; }
+.branch-item .bi-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--rose);
+}
+.branch-item .bi-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+.branch-item .bi-desc {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* AI block - special highlight */
+.step.ai-highlight .step-inner {
+  background: linear-gradient(135deg, #0d1f38, #0a2235);
+  border-color: rgba(0,212,184,0.3);
+}
+
+.step.ai-highlight .step-inner::after {
+  content: 'AI';
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: var(--teal);
+  color: var(--bg);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+/* Sub-bullets inside step */
+.sub-list {
+  list-style: none;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sub-list li {
+  font-size: 11px;
+  color: var(--muted);
+  padding-left: 14px;
+  position: relative;
+  line-height: 1.4;
+}
+.sub-list li::before {
+  content: '▸';
+  position: absolute;
+  left: 0;
+  color: var(--teal);
+  font-size: 9px;
+  top: 1px;
+}
+
+/* Animations */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.step:nth-child(1) { animation-delay: 0.05s; }
+.step:nth-child(2) { animation-delay: 0.1s; }
+.step:nth-child(3) { animation-delay: 0.15s; }
+.branch-container { animation-delay: 0.2s; }
+
+/* Delay helpers via inline style */
+
+/* End node */
+.end-node {
+  margin-top: 0;
+  text-align: center;
+  animation: riseIn 0.5s 0.55s ease both;
+}
+.end-node-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.3);
+  border-radius: 40px;
+  padding: 10px 24px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+.end-node-inner .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 1.4s ease infinite;
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 40px;
+  animation: riseIn 0.5s 0.6s ease both;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 2px;
+}
+
+@media (max-width: 600px) {
+  .branch-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="hdr">
+    <div class="hdr-badge">Process Flow</div>
+    <h1>Vocera <em>Ease</em> — Patient Journey</h1>
+    <p>From admission to continuous AI-powered post-discharge recovery</p>
+  </div>
+
+  <div class="flow">
+
+    <!-- STEP 1 -->
+    <div class="step c-teal" style="animation-delay:0.05s">
+      <div class="step-inner">
+        <div class="step-icon">🏥</div>
+        <div class="step-body">
+          <div class="step-seq">Step 01 · Admission</div>
+          <div class="step-title">Patient Admitted & Enrolled in Ease</div>
+          <div class="step-desc">Patient is admitted to hospital. Clinical staff enrols the patient into the Vocera Ease platform, linking their profile to the care journey.</div>
+          <div class="tags">
+            <span class="tag tag-teal">Ease Enrolment</span>
+            <span class="tag tag-blue">Patient Profile Created</span>
+            <span class="tag tag-teal">HIPAA Consent</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"><div class="line"></div><div class="arrow">▼</div></div>
+
+    <!-- STEP 2 -->
+    <div class="step c-blue" style="animation-delay:0.1s">
+      <div class="step-inner">
+        <div class="step-icon">🔐</div>
+        <div class="step-body">
+          <div class="step-seq">Step 02 · Data Access</div>
+          <div class="step-title">Ease Gains Secure Access to Patient Data</div>
+          <div class="step-desc">Ease connects to the hospital's EHR/EMR system via HIPAA-compliant APIs. Full access to patient health history, active medications, treatment plan, and discharge summary is established.</div>
+          <div class="tags">
+            <span class="tag tag-blue">EHR / EMR Integration</span>
+            <span class="tag tag-blue">Medication Records</span>
+            <span class="tag tag-blue">Discharge Summary</span>
+            <span class="tag tag-teal">HIPAA Compliant</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"><div class="line"></div><div class="arrow">▼</div></div>
+
+    <!-- STEP 3 - BRANCH TRIGGER -->
+    <div class="step c-amber" style="animation-delay:0.15s">
+      <div class="step-inner">
+        <div class="step-icon">📋</div>
+        <div class="step-body">
+          <div class="step-seq">Step 03 · Discharge Trigger</div>
+          <div class="step-title">Patient Status Set to "Discharged"</div>
+          <div class="step-desc">Clinical staff updates patient status to discharged in the system. This event triggers two parallel automated flows via the Ease LLM engine.</div>
+          <div class="tags">
+            <span class="tag tag-amber">Discharge Event</span>
+            <span class="tag tag-amber">LLM Trigger Fired</span>
+            <span class="tag tag-teal">Parallel Flows Initiated</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"><div class="line"></div><div class="arrow">▼</div></div>
+
+    <!-- PARALLEL BRANCH -->
+    <div class="branch-container">
+      <div class="branch-header">Parallel Automated Flows</div>
+      <div class="branch-grid">
+        <!-- Branch A -->
+        <div class="branch-item">
+          <div class="bi-icon">👨‍👩‍👧</div>
+          <div class="bi-label">Flow A · Family</div>
+          <div class="bi-title">Ease Receiver — Family Notification</div>
+          <div class="bi-desc">Ease LLM composes and sends a personalised discharge notification to the patient's family via the Ease Receiver app. Includes discharge time, care instructions summary, and what to expect.</div>
+          <div class="tags" style="margin-top:4px">
+            <span class="tag tag-rose">Ease Receiver</span>
+            <span class="tag tag-rose">SMS / App Push</span>
+          </div>
+        </div>
+        <!-- Branch B -->
+        <div class="branch-item">
+          <div class="bi-icon">🛏️</div>
+          <div class="bi-label">Flow B · Operations</div>
+          <div class="bi-title">Viking System — Room Vacancy Alert</div>
+          <div class="bi-desc">Ease LLM notifies clinical staff that the room is now vacant. A request is sent to the Viking system for room cleaning, restocking, and staff communication to prepare for the next admission.</div>
+          <div class="tags" style="margin-top:4px">
+            <span class="tag tag-amber">Viking Integration</span>
+            <span class="tag tag-amber">Room Turnover</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"><div class="line"></div><div class="arrow">▼</div></div>
+
+    <!-- STEP 4 - AI Recovery Plan -->
+    <div class="step c-teal ai-highlight" style="animation-delay:0.25s">
+      <div class="step-inner">
+        <div class="step-icon">🧠</div>
+        <div class="step-body">
+          <div class="step-seq">Step 04 · AI Engine</div>
+          <div class="step-title">Ease LLM Analyses Data & Builds Recovery Plan</div>
+          <div class="step-desc">The Ease LLM processes all patient data to generate a fully personalised post-discharge care programme:</div>
+          <ul class="sub-list">
+            <li>Personalised <strong>recovery timeline</strong> with stages and milestones</li>
+            <li><strong>Medication schedule</strong> — what to take, when, and why, in plain language</li>
+            <li>Symptom guidance — what is normal vs. when to seek help</li>
+            <li>Curated <strong>recovery video links</strong> matched to condition and language</li>
+            <li>Scheduled <strong>check-in messages</strong> sent at optimal intervals</li>
+            <li>Proactive <strong>audio / video call sessions</strong> with the AI care agent</li>
+          </ul>
+          <div class="tags" style="margin-top:10px">
+            <span class="tag tag-teal">LLM Analysis</span>
+            <span class="tag tag-teal">Recovery Plan</span>
+            <span class="tag tag-blue">Medication Schedule</span>
+            <span class="tag tag-purple">Video Content</span>
+            <span class="tag tag-teal">AI Voice / Video Agent</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"><div class="line"></div><div class="arrow">▼</div></div>
+
+    <!-- STEP 5 - Communication Delivery -->
+    <div class="step c-purple" style="animation-delay:0.3s">
+      <div class="step-inner">
+        <div class="step-icon">📲</div>
+        <div class="step-body">
+          <div class="step-seq">Step 05 · Delivery</div>
+          <div class="step-title">Scheduled Communications Delivered to Patient</div>
+          <div class="step-desc">Ease sends the recovery plan to the patient progressively — reminders, messages, and video content are pushed according to the AI-generated schedule. The patient can respond, ask questions, or initiate an audio/video call with the conversational AI agent at any time.</div>
+          <div class="tags">
+            <span class="tag tag-purple">Push Notifications</span>
+            <span class="tag tag-purple">Medication Reminders</span>
+            <span class="tag tag-purple">Recovery Videos</span>
+            <span class="tag tag-teal">Conversational AI Calls</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"><div class="line"></div><div class="arrow">▼</div></div>
+
+    <!-- STEP 6 - Adaptive Updates -->
+    <div class="step c-green" style="animation-delay:0.35s">
+      <div class="step-inner">
+        <div class="step-icon">🔄</div>
+        <div class="step-body">
+          <div class="step-seq">Step 06 · Adaptive Loop</div>
+          <div class="step-title">Communication Plan Updates Based on Progress</div>
+          <div class="step-desc">As the patient progresses through recovery, their responses, symptom check-ins, and engagement patterns feed back into the Ease LLM. The system continuously updates the schedule and communication plan. All history, interactions, and progress milestones are surfaced in the Ease Web View for the clinical team.</div>
+          <ul class="sub-list">
+            <li>Symptom responses trigger <strong>plan adjustments</strong> or escalation alerts</li>
+            <li>Engagement patterns refine <strong>message timing and content type</strong></li>
+            <li>Full interaction history visible in <strong>Ease Web View dashboard</strong></li>
+            <li>Care team can override or update plan directly from the dashboard</li>
+          </ul>
+          <div class="tags" style="margin-top:10px">
+            <span class="tag tag-green">Adaptive Scheduling</span>
+            <span class="tag tag-green">Ease Web View</span>
+            <span class="tag tag-rose">Escalation if Needed</span>
+            <span class="tag tag-green">Care Team Dashboard</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"><div class="line"></div><div class="arrow">▼</div></div>
+
+    <!-- End node -->
+    <div class="end-node">
+      <div class="end-node-inner">
+        <div class="dot"></div>
+        Patient Fully Recovered · Journey Complete
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Ease / AI Action</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Data / Integration</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div> Operational Trigger</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--rose)"></div> External System</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Patient Communication</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Continuous Loop</div>
+  </div>
+
+</div>
+</body>
+</html>
